@@ -33,6 +33,10 @@ jobs:
         run: |
           docker compose up -d
           for i in $(seq 1 60); do curl -sf -o /dev/null http://localhost:8000/login/ && break; sleep 5; done
+          # The test node goes into the running container only, not into the published image
+          docker compose exec -T webapp mkdir -p /webodm/nodeodm/external
+          docker compose cp nodeodm/external/NodeODM webapp:/webodm/nodeodm/external/
+          docker compose exec -T -e TEST_BUILD=ON webapp bash /webodm/nodeodm/setup.sh
           docker compose exec -T webapp /webodm/webodm.sh test
       - name: Logs
         if: failure()
