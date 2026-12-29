@@ -325,6 +325,11 @@ def build_nxt(self, task_id):
             raise Exception("cnxt is not available")
 
         output = task.get_nxt_path()
+        # Written when a build failed under a memory limit: do not repeat it at every view
+        too_large = output + ".too_large"
+        if os.path.isfile(too_large):
+            raise Exception(f"NXT model for task {task_id} needs more memory than allowed")
+
         if not os.path.isfile(output):
             os.makedirs(os.path.dirname(output), exist_ok=True)
             tmp_out = output + ".tmp"
@@ -334,7 +339,12 @@ def build_nxt(self, task_id):
                 raise Exception(f"Could not build NXT model for task {task_id} (tmp file exists)")
 
             try:
-                p = subprocess.Popen(["cnxt", "--progress", "-j", str(int(settings.WORKERS_MAX_THREADS)), "-o", tmp_out, input_glb],
+                cmd = ["cnxt", "--progress", "-j", str(int(settings.WORKERS_MAX_THREADS)), "-o", tmp_out, input_glb]
+                limit_memory = settings.NXT_MAX_MEMORY_MB > 0 and shutil.which("prlimit") is not None
+                if limit_memory:
+                    cmd = ["prlimit", f"--data={settings.NXT_MAX_MEMORY_MB * 1024 * 1024}"] + cmd
+
+                p = subprocess.Popen(cmd,
                                      stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
                 last_update = 0
 
@@ -356,6 +366,8 @@ def build_nxt(self, task_id):
                 p.wait()
 
                 if p.returncode != 0 or not os.path.isfile(tmp_out):
+                    if limit_memory:
+                        open(too_large, "w").close()
                     raise Exception(f"Could not build NXT model for task {task_id} (exit code {p.returncode})")
 
                 os.replace(tmp_out, output)

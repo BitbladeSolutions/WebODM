@@ -1,4 +1,4 @@
-# Builds the image, runs the upstream tests against it, scans it and publishes exactly that image.
+# Builds the image, runs the upstream tests against it, scans it and exports exactly that image as an artifact.
 name: bitblade-image
 on:
   push:
@@ -7,12 +7,10 @@ on:
   workflow_dispatch: {}
 permissions:
   contents: read
-  packages: write
 concurrency:
   group: bitblade-image
   cancel-in-progress: true
 env:
-  IMAGE: ghcr.io/bitbladesolutions/odm-web
   IMAGE_TAG: 4.1.2-bb1
   TRIVY_VERSION: "0.76.2"
   TRIVY_SHA256: "bc0fc726e017b8927a62b2d3531d7a84ee01769daf5c99ed866dced54089fdbf"
@@ -52,9 +50,12 @@ jobs:
           head -150 trivy.txt
       - uses: actions/upload-artifact@v4
         with: {name: trivy, path: trivy.json}
-      - name: Publish
+      - name: Export the tested image
         run: |
-          echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
-          docker tag webodm/webodm_webapp "$IMAGE:$IMAGE_TAG"
-          docker push "$IMAGE:$IMAGE_TAG"
-          docker inspect --format '{{index .RepoDigests 0}}' "$IMAGE:$IMAGE_TAG" >> "$GITHUB_STEP_SUMMARY"
+          docker tag webodm/webodm_webapp "odm-web:$IMAGE_TAG"
+          docker image inspect --format 'image id {{.Id}}' "odm-web:$IMAGE_TAG" | tee -a "$GITHUB_STEP_SUMMARY"
+          docker save "odm-web:$IMAGE_TAG" | zstd -T0 -10 -o odm-web.tar.zst
+          sha256sum odm-web.tar.zst | tee -a "$GITHUB_STEP_SUMMARY"
+          ls -lh odm-web.tar.zst
+      - uses: actions/upload-artifact@v4
+        with: {name: odm-web, path: odm-web.tar.zst, compression-level: 0, retention-days: 7}

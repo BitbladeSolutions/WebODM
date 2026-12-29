@@ -4,7 +4,7 @@ LABEL maintainer="Piero Toffanin <pt@masseranolabs.com>"
 
 # Build-time variables
 ARG DEBIAN_FRONTEND=noninteractive
-ARG NODE_MAJOR=20
+ARG NODE_MAJOR=22
 ARG PYTHON_VERSION=3.14
 ARG RELEASE_CODENAME=noble
 ARG WORKDIR=/webodm

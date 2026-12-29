@@ -426,6 +426,11 @@ WORKERS_MAX_THREADS = 2
 # Maximum number of seconds a worker task should take before being terminated
 WORKERS_MAX_TIME_LIMIT = None
 
+# Maximum memory (MB) for building the multiresolution textured model (NXT), 0 for no limit.
+# Large models can need more than 7 GB. Past the limit only the build fails (not the worker)
+# and the viewer uses the GLB model instead.
+NXT_MAX_MEMORY_MB = int(os.environ.get('WO_NXT_MAX_MEMORY_MB', '0'))
+
 # Username to log-in automatically if the user is anonymous
 # (e.g. for a demo or read-only site)
 AUTO_LOGIN_USER = None
