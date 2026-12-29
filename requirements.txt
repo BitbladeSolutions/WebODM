@@ -1,6 +1,6 @@
 attrs==26.1.0
 celery==5.6.3
-Django==5.2.18
+Django==5.2.20
 django-colorfield==0.14.0
 django-cors-headers==4.9.0
 django-filter==26.2
@@ -9,7 +9,7 @@ django-imagekit==6.1.1
 django-redis==7.0.0
 djangorestframework==3.18.3
 djangorestframework-guardian==0.4.0
-dnspython==2.9.1
+dnspython==2.9.2
 drf-nested-routers==0.95.3
 drf-yasg==1.21.18
 geodeep==0.9.13

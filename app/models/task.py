@@ -1,5 +1,6 @@
 import logging
 import os
+import sys
 import shutil
 import time
 import struct
@@ -498,6 +499,9 @@ class Task(models.Model):
                 else:
                     logger.warning("Task {} doesn't have folder, will skip copying".format(self))
 
+                # The console was hard linked above: new output must not end up in the original's log
+                task.console.delink()
+
                 self.project.owner.profile.clear_used_quota_cache()
 
                 from app.plugins import signals as plugin_signals
@@ -746,6 +750,9 @@ class Task(models.Model):
                 if not self.uuid and self.pending_action is None and self.status is None:
                     
                     logger.info("Processing... {}".format(self))
+
+                    # New UUID, new log: output is fetched starting from the number of existing lines
+                    self.console.reset()
 
                     images_path = self.task_path()
                     images = [os.path.join(images_path, i) for i in self.scan_images()]
@@ -1065,6 +1072,13 @@ class Task(models.Model):
 
         from app.plugins import signals as plugin_signals
         plugin_signals.task_completed.send_robust(sender=self.__class__, task_id=self.id)
+
+        # Build the viewer model here (worker) so that the web server only has to serve it
+        if not settings.TESTING and 'textured_model.glb' in (self.available_assets or []):
+            try:
+                self.get_safe_textured_model(max_size_mb=120)
+            except Exception as e:
+                logger.warning("Cannot precompute viewer GLB for {}: {}".format(self, str(e)))
 
 
     def assure_cogs(self):
@@ -1767,10 +1781,11 @@ class Task(models.Model):
             if not os.path.isdir(cache_dir):
                 os.makedirs(cache_dir, exist_ok=True)
 
-            glbopti_path = os.path.abspath(os.path.join(os.path.dirname(__file__), "../scripts/glbopti.js"))
+            glbopti_path = os.path.abspath(os.path.join(os.path.dirname(__file__), "../scripts/glb_safe.py"))
             output_glb_tmp = output_glb + ".tmp.glb"
 
-            params = ["node", glbopti_path,
+            # glb_safe.py streams textures one by one; glbopti.js needs several GB for large models
+            params = [sys.executable, glbopti_path,
                             "--input", input_glb,
                             "--output", output_glb_tmp,
                             "--texture-rescale", str(rescale)]

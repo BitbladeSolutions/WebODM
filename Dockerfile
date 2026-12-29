@@ -154,6 +154,7 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
     <<EOT
     # Run-time dependencies
     apt-get -qq update
+    apt-get -y upgrade
     apt-get install -y --no-install-recommends curl ca-certificates gnupg
     curl -fsSL 'https://keyserver.ubuntu.com/pks/lookup?op=get&search=0xf23c5a6cf475977595c89f51ba6932366a755776' | gpg --dearmor -o /etc/apt/trusted.gpg.d/deadsnakes.gpg
     echo "deb http://ppa.launchpadcontent.net/deadsnakes/ppa/ubuntu $RELEASE_CODENAME main" > /etc/apt/sources.list.d/deadsnakes.list
